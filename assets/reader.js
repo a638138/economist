@@ -27,6 +27,8 @@
    background:var(--red);color:#fff;font:700 15px/1 "Noto Sans TC",system-ui,sans-serif;
    box-shadow:0 4px 14px rgba(0,0,0,.28);-webkit-tap-highlight-color:transparent}
   .rd-fab:active{transform:scale(.94)}
+  .rd-top{font-size:20px;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+  .rd-top.show{opacity:1;visibility:visible}
   .rd-panel{position:fixed;right:14px;bottom:70px;z-index:71;width:250px;max-width:calc(100vw - 28px);
    background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;
    box-shadow:0 12px 34px rgba(0,0,0,.30);padding:14px 16px;
@@ -49,10 +51,20 @@
   document.head.appendChild(css);
 
   var fabs=document.createElement('div'); fabs.className='rd-fabs';
-  fabs.innerHTML='<a class="rd-fab" href="../index.html" title="回目錄">☰</a>'
+  fabs.innerHTML='<button class="rd-fab rd-top" id="rdTop" title="回到頂端" aria-label="回到頂端">↑</button>'
+    +'<a class="rd-fab" href="../index.html" title="回目錄">☰</a>'
     +'<button class="rd-fab" id="rdFull" title="全螢幕">⛶</button>'
     +'<button class="rd-fab" id="rdSet" title="閱讀設定">Aa</button>';
   document.body.appendChild(fabs);
+  function econTop(btn){
+  function upd(){btn.classList.toggle('show',(window.scrollY||window.pageYOffset)>window.innerHeight);}
+  btn.onclick=function(){
+    if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){
+      try{window.scrollTo({top:0,behavior:'instant'});}catch(e){window.scrollTo(0,0);}}
+    else window.scrollTo({top:0,behavior:'smooth'});};
+  window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);upd();}
+
+  econTop(document.getElementById('rdTop'));
 
   // 全螢幕（桌機/Android Chrome）。iOS Safari 不支援時自動隱藏，請改用「加到主畫面」。
   var fullBtn=document.getElementById('rdFull');

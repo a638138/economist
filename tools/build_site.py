@@ -41,7 +41,7 @@ ASSETS = OUT / "assets"
 # src 找得到就複製更新；找不到則保留 web/<slug>/ 既有複本（分頁仍會顯示）。
 EXTRA_PAGES = [
     {"slug": "ai", "label": "AI 教材",
-     "src": (ROOT.parents[2] / "code" / "ai_agent" / "機台AI教材_完整包"
+     "src": (ROOT.parents[2] / "code" / "ai_agent"
              / "tutorials" / "dist" / "AI應用系統教材.html")
             if len(ROOT.parents) > 2 else None},
 ]
@@ -146,15 +146,37 @@ def pwa_head(prefix: str) -> str:
     )
 
 
+# 回到頂端鈕（各期、首頁、筆記、併入頁共用）：捲過一個畫面才出現（加 .show），
+# 點了平滑捲回頂端；系統設「減少動態效果」時直接跳。'instant' 才蓋得過頁面的 scroll-behavior:smooth
+# （筆記頁）；不認得 'instant' 的舊瀏覽器會丟 TypeError，退回 scrollTo(0,0)。
+TOP_JS = r'''function econTop(btn){
+  function upd(){btn.classList.toggle('show',(window.scrollY||window.pageYOffset)>window.innerHeight);}
+  btn.onclick=function(){
+    if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){
+      try{window.scrollTo({top:0,behavior:'instant'});}catch(e){window.scrollTo(0,0);}}
+    else window.scrollTo({top:0,behavior:'smooth'});};
+  window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);upd();}
+'''
+
+
 def inject_extra_back(text: str, label: str = "← 雜誌目錄") -> str:
-    """給併入的外部網頁加一個固定返回鈕，連到上一層 index.html（不改其原有版面）。"""
-    # 放右下角：避開 AI 頁右上的「下一頁」pager 與左下的選單鈕
+    """給併入的外部網頁加固定返回鈕（連到上一層 index.html）與回到頂端鈕（不改其原有版面）。"""
+    # 放右下角：避開 AI 頁右上的「下一頁」pager 與左下的選單鈕；回到頂端鈕疊在返回鈕上方
     head = ('<meta name="theme-color" content="#0f6f5c"/>'
             '<style>#econ-back{position:fixed;right:14px;bottom:14px;z-index:99999;'
             'padding:9px 15px;border-radius:999px;background:#0f6f5c;color:#fff;'
             'text-decoration:none;font:600 14px/1 "Noto Sans TC",system-ui,sans-serif;'
-            'box-shadow:0 3px 12px rgba(0,0,0,.28);-webkit-tap-highlight-color:transparent}</style>')
-    back = f'<a id="econ-back" href="../index.html">{label}</a>'
+            'box-shadow:0 3px 12px rgba(0,0,0,.28);-webkit-tap-highlight-color:transparent}'
+            '#econ-top{position:fixed;right:14px;bottom:58px;z-index:99999;width:42px;height:42px;'
+            'padding:0;border:0;border-radius:50%;background:#0f6f5c;color:#fff;cursor:pointer;'
+            'font:700 20px/1 "Noto Sans TC",system-ui,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.28);'
+            '-webkit-tap-highlight-color:transparent;opacity:0;visibility:hidden;'
+            'transition:opacity .2s,visibility .2s}'
+            '#econ-top.show{opacity:1;visibility:visible}'
+            '@media print{#econ-top{display:none!important}}</style>')
+    back = (f'<a id="econ-back" href="../index.html">{label}</a>'
+            '<button id="econ-top" type="button" title="回到頂端" aria-label="回到頂端">↑</button>'
+            f'<script>(function(){{{TOP_JS}econTop(document.getElementById("econ-top"));}})();</script>')
     if "</head>" in text:
         text = text.replace("</head>", head + "</head>", 1)
     if "</body>" in text:
@@ -547,6 +569,12 @@ header .sub{{color:var(--grey);font-size:13px;margin-top:3px;letter-spacing:.06e
  padding:8px 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);
  -webkit-tap-highlight-color:transparent}}
 .tabs .tab.on{{background:var(--red);color:#fff;border-color:var(--red)}}
+.totop{{position:fixed;right:14px;bottom:14px;z-index:20;width:46px;height:46px;padding:0;
+ border:0;border-radius:50%;background:var(--red);color:#fff;cursor:pointer;
+ font:700 20px/1 "Noto Sans TC",system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.28);
+ -webkit-tap-highlight-color:transparent;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}}
+.totop.show{{opacity:1;visibility:visible}}
+.totop:active{{transform:scale(.94)}}
 footer{{text-align:center;color:var(--grey);font-size:12px;margin-top:44px;
  padding-top:18px;border-top:1px solid var(--line)}}
 /* 平板／桌機：放大字級、自動展更多欄、加上 hover 浮起 */
@@ -575,6 +603,7 @@ footer{{text-align:center;color:var(--grey);font-size:12px;margin-top:44px;
 {body}
 <footer>個人翻譯存檔 · 由 build_site.py 自動產生</footer>
 </div>
+<button id="toTop" class="totop" type="button" title="回到頂端" aria-label="回到頂端">↑</button>
 <script defer src="assets/index.js"></script>
 </body></html>
 """
@@ -854,6 +883,8 @@ READER_JS = r'''
    background:var(--red);color:#fff;font:700 15px/1 "Noto Sans TC",system-ui,sans-serif;
    box-shadow:0 4px 14px rgba(0,0,0,.28);-webkit-tap-highlight-color:transparent}
   .rd-fab:active{transform:scale(.94)}
+  .rd-top{font-size:20px;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+  .rd-top.show{opacity:1;visibility:visible}
   .rd-panel{position:fixed;right:14px;bottom:70px;z-index:71;width:250px;max-width:calc(100vw - 28px);
    background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;
    box-shadow:0 12px 34px rgba(0,0,0,.30);padding:14px 16px;
@@ -876,10 +907,13 @@ READER_JS = r'''
   document.head.appendChild(css);
 
   var fabs=document.createElement('div'); fabs.className='rd-fabs';
-  fabs.innerHTML='<a class="rd-fab" href="../index.html" title="回目錄">☰</a>'
+  fabs.innerHTML='<button class="rd-fab rd-top" id="rdTop" title="回到頂端" aria-label="回到頂端">↑</button>'
+    +'<a class="rd-fab" href="../index.html" title="回目錄">☰</a>'
     +'<button class="rd-fab" id="rdFull" title="全螢幕">⛶</button>'
     +'<button class="rd-fab" id="rdSet" title="閱讀設定">Aa</button>';
   document.body.appendChild(fabs);
+  /*TOP_JS*/
+  econTop(document.getElementById('rdTop'));
 
   // 全螢幕（桌機/Android Chrome）。iOS Safari 不支援時自動隱藏，請改用「加到主畫面」。
   var fullBtn=document.getElementById('rdFull');
@@ -968,7 +1002,7 @@ READER_JS = r'''
   window.addEventListener('pagehide',saveProg);
   document.addEventListener('visibilitychange',function(){if(document.hidden)saveProg();});
 })();
-'''
+'''.replace("/*TOP_JS*/", TOP_JS)
 
 # ---- 首頁：套用主題、右上角切換背景、卡片顯示已讀/進度 ----
 INDEX_JS = r'''
@@ -1005,8 +1039,11 @@ INDEX_JS = r'''
     else return;
     a.appendChild(b);
   });
+
+  /*TOP_JS*/
+  var tt=document.getElementById('toTop'); if(tt)econTop(tt);
 })();
-'''
+'''.replace("/*TOP_JS*/", TOP_JS)
 
 
 def pull_repo():

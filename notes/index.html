@@ -147,7 +147,7 @@ footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-si
   .day{max-width:none;padding:0 0 30px}
   body{font-size:11pt;line-height:1.7;background:#fff;color:#000}
 }
-</style><meta name="theme-color" content="#0f6f5c"/><style>#econ-back{position:fixed;right:14px;bottom:14px;z-index:99999;padding:9px 15px;border-radius:999px;background:#0f6f5c;color:#fff;text-decoration:none;font:600 14px/1 "Noto Sans TC",system-ui,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.28);-webkit-tap-highlight-color:transparent}</style></head>
+</style><meta name="theme-color" content="#0f6f5c"/><style>#econ-back{position:fixed;right:14px;bottom:14px;z-index:99999;padding:9px 15px;border-radius:999px;background:#0f6f5c;color:#fff;text-decoration:none;font:600 14px/1 "Noto Sans TC",system-ui,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.28);-webkit-tap-highlight-color:transparent}#econ-top{position:fixed;right:14px;bottom:58px;z-index:99999;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:#0f6f5c;color:#fff;cursor:pointer;font:700 20px/1 "Noto Sans TC",system-ui,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.28);-webkit-tap-highlight-color:transparent;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}#econ-top.show{opacity:1;visibility:visible}@media print{#econ-top{display:none!important}}</style></head>
 <body>
 <div class="wrap">
   <aside class="side" id="side">
@@ -996,4 +996,11 @@ argument-hint: [補充說明，可省略]
   route();
 })();
 </script>
-<a id="econ-back" href="../index.html">← 雜誌目錄</a></body></html>
+<a id="econ-back" href="../index.html">← 雜誌目錄</a><button id="econ-top" type="button" title="回到頂端" aria-label="回到頂端">↑</button><script>(function(){function econTop(btn){
+  function upd(){btn.classList.toggle('show',(window.scrollY||window.pageYOffset)>window.innerHeight);}
+  btn.onclick=function(){
+    if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){
+      try{window.scrollTo({top:0,behavior:'instant'});}catch(e){window.scrollTo(0,0);}}
+    else window.scrollTo({top:0,behavior:'smooth'});};
+  window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);upd();}
+econTop(document.getElementById("econ-top"));})();</script></body></html>

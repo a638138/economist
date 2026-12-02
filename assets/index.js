@@ -32,4 +32,14 @@
     else return;
     a.appendChild(b);
   });
+
+  function econTop(btn){
+  function upd(){btn.classList.toggle('show',(window.scrollY||window.pageYOffset)>window.innerHeight);}
+  btn.onclick=function(){
+    if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){
+      try{window.scrollTo({top:0,behavior:'instant'});}catch(e){window.scrollTo(0,0);}}
+    else window.scrollTo({top:0,behavior:'smooth'});};
+  window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);upd();}
+
+  var tt=document.getElementById('toTop'); if(tt)econTop(tt);
 })();
